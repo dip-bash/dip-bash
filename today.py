@@ -492,6 +492,32 @@ def stars_counter(data):
     return total_stars
 
 
+def generate_random_art(width=32, lines=21):
+    """
+    Generates random block-character art using separate pools for
+    the first, middle, and last lines.
+    """
+    import random
+
+    first_line_chars = ["▀", "█"]
+    last_line_chars = ["▄", "█"]
+    middle_chars = ["▀", "▄", "█", " "]
+
+    art = []
+    for index in range(lines):
+        if index == 0:
+            pool = first_line_chars
+        elif index == lines - 1:
+            pool = last_line_chars
+        else:
+            pool = middle_chars
+
+        random_line = "".join(random.choice(pool) for _ in range(width))
+        art.append("█" + random_line + "█")
+
+    return art
+
+
 def generate_markdown(
     filename,
     age_data,
@@ -505,37 +531,38 @@ def generate_markdown(
     """
     Generates a terminal-formatted YAML code block and writes it to a Markdown file.
     """
+    art = generate_random_art(width=32, lines=21)
+
     content = f"""
-    
+
 ```yaml
- {USER_NAME} -------------------------------------------------------------------  #::::::::::----===@*````````````
-. OS: .............................................. Linux[Debian, Nix, Arch]  #:--+#%@@@%%%#+===%-````````````
-. Uptime: ...................................... {age_data}  #=+*##*+====+*#%%%#-````````````
-. Editor: ............................................. Neovim, Helix, VScode  ##%#+*+#%%+#*++#%%#+:```````````
-                                                                               #-%*====++++++==%***-```````````
-. Languages.Programming: ..................................... Golang, Python  #-+#=-----------@*+*=```````````
-. Database.Tools: ................................ SQLite3, Supabase, MongoDB  #-=**----------#=#+-````````````
-. DevOps.Tools: .................... Docker, Nginx, GitHub Actions, Terraform  #---=*+=-:--=+*==#=`````````````
-. Cloud.Tools: ................................... AWS[EC2, S3, RDS, IAM ...]  #++++==-------====:`````````````
-                                                                               #%%*=---:::---==*+``````````````
-. Hobbies.Software: .... Try And Make Opensource Tools[CLI], Make Novel Games  #%%%%%%*=----===````````````````
-                                                                               #++*###%%=--===+````````````````
- Contact --------------------------------------------------------------------  #-------=-===+=`````````````````
-. Email.Work: .................................... saumyadip.social@gmail.com  #*+-----==+++-``````````````````
-. Linkedin.Work: .......................................... saumyadipjana2003  #-----==++*#:```````````````````
-. Portfolio.Work: .............................................. saumyadip.in  ##*+++*%***%#-``````````````````
-                                                                               #@%@@@%*++*%##=`````````````````
- GitHub Stats ---------------------------------------------------------------  #@@@#*+++*@%%##%%##=````````````
-. Repos: ....................... {repo_data} {{Contributed: {contrib_data}}} | Stars: ........... {star_data}  #***+++++########%%%%%=--:``````
-. Commits: ...................................... {commit_data} | Followers: ........ {follower_data}  #+++++++####**####%%%%#######+==
-. Lines of Code on GitHub: ...................... {loc_data[2]} ({loc_data[0]}++, {loc_data[1]}--)  #=====+*##*****####%%%%#########
+ {USER_NAME} -------------------------------------------------------------------  {art[0]}
+. OS: .............................................. Linux[Debian, Nix, Arch]  {art[1]}
+. Uptime: ...................................... {age_data}  {art[2]}
+. Editor: ............................................. Neovim, Helix, VScode  {art[3]}
+                                                                                {art[4]}
+. Languages.Programming: ..................................... Golang, Python  {art[5]}
+. Database.Tools: ................................ SQLite3, Supabase, MongoDB  {art[6]}
+. DevOps.Tools: .................... Docker, Nginx, GitHub Actions, Terraform  {art[7]}
+. Cloud.Tools: ................................... AWS[EC2, S3, RDS, IAM ...]  {art[8]}
+                                                                                {art[9]}
+. Hobbies.Software: .... Try And Make Opensource Tools[CLI], Make Novel Games  {art[10]}
+                                                                                {art[11]}
+ Contact --------------------------------------------------------------------  {art[12]}
+. Email.Work: .................................... saumyadip.social@gmail.com  {art[13]}
+. Linkedin.Work: .......................................... saumyadipjana2003  {art[14]}
+. Portfolio.Work: .............................................. saumyadip.in  {art[15]}
+                                                                                {art[16]}
+ GitHub Stats ---------------------------------------------------------------  {art[17]}
+. Repos: ....................... {repo_data} {{Contributed: {contrib_data}}} | Stars: ........... {star_data}  {art[18]}
+. Commits: ...................................... {commit_data} | Followers: ........ {follower_data}  {art[19]}
+. Lines of Code on GitHub: ...................... {loc_data[2]} ({loc_data[0]}++, {loc_data[1]}--)  {art[20]}
 ```
 """
 
     with open(filename, "w", encoding="utf-8") as f:
         f.write(content)
     print(f"Successfully generated {filename}!")
-
 
 def commit_counter(comment_size):
     """
