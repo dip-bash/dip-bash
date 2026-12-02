@@ -4,10 +4,26 @@ import requests
 import os
 import time
 import hashlib
+import math
+import random
+
+REQUEST_TIMEOUT = 30  # seconds; without a timeout a stalled request hangs forever
+CACHE_DIR = "cache"
+
+
+def require_env(name):
+    """
+    Returns an environment variable or exits with a readable error message.
+    """
+    value = os.environ.get(name)
+    if not value:
+        raise SystemExit(f"Missing required environment variable: {name}")
+    return value
+
 
 # Fine-grained personal access token with All Repositories access
-HEADERS = {"authorization": "token " + os.environ["ACCESS_TOKEN"]}
-USER_NAME = os.environ["USER_NAME"]
+HEADERS = {"authorization": "token " + require_env("ACCESS_TOKEN")}
+USER_NAME = require_env("USER_NAME")
 QUERY_COUNT = {
     "user_getter": 0,
     "follower_getter": 0,
@@ -50,6 +66,7 @@ def simple_request(func_name, query, variables):
         "https://api.github.com/graphql",
         json={"query": query, "variables": variables},
         headers=HEADERS,
+        timeout=REQUEST_TIMEOUT,
     )
     if request.status_code == 200:
         return request
@@ -121,13 +138,12 @@ def graph_repos_stars(count_type, owner_affiliation, cursor=None, add_loc=0, del
         "cursor": cursor,
     }
     request = simple_request(graph_repos_stars.__name__, query, variables)
-    if request.status_code == 200:
-        if count_type == "repos":
-            return request.json()["data"]["user"]["repositories"]["totalCount"]
-        elif count_type == "stars":
-            return stars_counter(
-                request.json()["data"]["user"]["repositories"]["edges"]
-            )
+    repositories = request.json()["data"]["user"]["repositories"]
+    if count_type == "repos":
+        return repositories["totalCount"]
+    if count_type == "stars":
+        return stars_counter(repositories["edges"])
+    raise ValueError(f"Unsupported repository count type: {count_type}")
 
 
 def rest_owned_repository_count(count_type):
@@ -142,6 +158,7 @@ def rest_owned_repository_count(count_type):
             f"https://api.github.com/users/{USER_NAME}/repos",
             params={"type": "owner", "per_page": 100, "page": page},
             headers=HEADERS,
+            timeout=REQUEST_TIMEOUT,
         )
         if response.status_code != 200:
             raise Exception(
@@ -221,9 +238,10 @@ def recursive_loc(
         "https://api.github.com/graphql",
         json={"query": query, "variables": variables},
         headers=HEADERS,
+        timeout=REQUEST_TIMEOUT,
     )
     if request.status_code == 200:
-        if request.json()["data"]["repository"]["defaultBranchRef"] != None:
+        if request.json()["data"]["repository"]["defaultBranchRef"] is not None:
             return loc_counter_one_repo(
                 owner,
                 repo_name,
@@ -237,7 +255,7 @@ def recursive_loc(
                 my_commits,
             )
         else:
-            return 0
+            return 0, 0, 0
     force_close_file(data, cache_comment)
     if request.status_code == 403:
         raise Exception(
@@ -286,11 +304,13 @@ def loc_counter_one_repo(
 
 
 def loc_query(
-    owner_affiliation, comment_size=0, force_cache=False, cursor=None, edges=[]
+    owner_affiliation, comment_size=0, force_cache=False, cursor=None, edges=None
 ):
     """
     Uses GitHub's GraphQL v4 API to query all the repositories I have access to
     """
+    if edges is None:  # a `edges=[]` default would be shared between calls
+        edges = []
     query_count("loc_query")
     query = """
     query ($owner_affiliation: [RepositoryAffiliation], $login: String!, $cursor: String) {
@@ -347,7 +367,8 @@ def cache_builder(edges, comment_size, force_cache, loc_add=0, loc_del=0):
     Checks each repository in edges to see if it has been updated since the last time it was cached
     """
     cached = True
-    filename = "cache/" + hashlib.sha256(USER_NAME.encode("utf-8")).hexdigest() + ".txt"
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    filename = cache_path()
     try:
         with open(filename, "r") as f:
             data = f.readlines()
@@ -361,7 +382,14 @@ def cache_builder(edges, comment_size, force_cache, loc_add=0, loc_del=0):
         with open(filename, "w") as f:
             f.writelines(data)
 
-    if len(data) - comment_size != len(edges) or force_cache:
+    # Rebuild if the repository list changed in any way (not only its length):
+    # a deleted + newly created repo keeps the count equal but shifts the hashes.
+    expected_hashes = [
+        hashlib.sha256(edge["node"]["nameWithOwner"].encode("utf-8")).hexdigest()
+        for edge in edges
+    ]
+    cached_hashes = [line.split()[0] for line in data[comment_size:] if line.strip()]
+    if cached_hashes != expected_hashes or force_cache:
         cached = False
         flush_cache(edges, filename, comment_size)
         with open(filename, "r") as f:
@@ -433,37 +461,11 @@ def flush_cache(edges, filename, comment_size):
             )
 
 
-def add_archive():
-    """
-    Adds archived repositories using their last known data
-    """
-    with open("cache/repository_archive.txt", "r") as f:
-        data = f.readlines()
-    old_data = data
-    data = data[7 : len(data) - 3]
-    added_loc, deleted_loc, added_commits = 0, 0, 0
-    contributed_repos = len(data)
-    for line in data:
-        repo_hash, total_commits, my_commits, *loc = line.split()
-        added_loc += int(loc[0])
-        deleted_loc += int(loc[1])
-        if my_commits.isdigit():
-            added_commits += int(my_commits)
-    added_commits += int(old_data[-1].split()[4][:-1])
-    return [
-        added_loc,
-        deleted_loc,
-        added_loc - deleted_loc,
-        added_commits,
-        contributed_repos,
-    ]
-
-
 def force_close_file(data, cache_comment):
     """
     Forces the file to close, preserving whatever data was written to it
     """
-    filename = "cache/" + hashlib.sha256(USER_NAME.encode("utf-8")).hexdigest() + ".txt"
+    filename = cache_path()
     with open(filename, "w") as f:
         f.writelines(cache_comment)
         f.writelines(data)
@@ -492,6 +494,119 @@ def stars_counter(data):
     return total_stars
 
 
+SHADES = " .:-=+*#%@"  # darkest -> brightest gradient used for the ASCII art
+ART_WIDTH = 32
+ART_HEIGHT = 21
+LEFT_WIDTH = 77  # width of the text column; the art starts 2 spaces after it
+
+
+def _to_shades(grid):
+    """
+    Min-max normalises a 2D grid of floats and maps it onto SHADES.
+    Using len(SHADES) buckets (clamped) lets every shade, including both ends,
+    show up instead of the brightest one appearing for a single cell only.
+    """
+    flat = [v for row in grid for v in row]
+    low, high = min(flat), max(flat)
+    span = (high - low) or 1.0
+    last = len(SHADES) - 1
+    return [
+        "".join(SHADES[min(last, int((v - low) / span * len(SHADES)))] for v in row)
+        for row in grid
+    ]
+
+
+def generate_clouds(width, height):
+    """
+    Blends random smooth peaks into organic cloud/terrain patterns.
+    """
+    peaks = [
+        (
+            random.uniform(0, width - 1),
+            random.uniform(0, height - 1),
+            random.uniform(3.0, width * 0.6),
+            random.uniform(3.0, height * 0.6),
+            random.uniform(0.4, 1.0),
+        )
+        for _ in range(random.randint(5, 9))
+    ]
+
+    grid = []
+    for y in range(height):
+        row = []
+        for x in range(width):
+            val = sum(
+                strength * max(0.0, 1.0 - math.hypot((x - px) / sx, (y - py) / sy))
+                for px, py, sx, sy, strength in peaks
+            )
+            row.append(val + random.uniform(-0.03, 0.03))
+        grid.append(row)
+    return _to_shades(grid)
+
+
+def generate_ripples(width, height):
+    """
+    Combines interfering sine waves into a textured interference pattern.
+    """
+    sources = [
+        (
+            random.uniform(0, width),
+            random.uniform(0, height),
+            random.uniform(0.35, 0.85),
+            random.uniform(0, math.tau),
+        )
+        for _ in range(random.randint(2, 4))
+    ]
+
+    grid = []
+    for y in range(height):
+        row = []
+        for x in range(width):
+            # y is doubled to compensate for terminal characters being ~2x taller than wide
+            row.append(
+                sum(
+                    math.sin(math.hypot(x - sx, (y - sy) * 2.0) * freq + phase)
+                    for sx, sy, freq, phase in sources
+                )
+            )
+        grid.append(row)
+    return _to_shades(grid)
+
+
+def generate_random_art(width=ART_WIDTH, lines=ART_HEIGHT):
+    """
+    Returns `lines` strings of procedural ASCII art, each `width` characters wide.
+    Randomly picks between the cloud and ripple generators.
+    """
+    return random.choice([generate_clouds, generate_ripples])(width, lines)
+
+
+def dotted(label, value, width=LEFT_WIDTH):
+    """
+    'label ........ value' padded with dots to exactly `width` characters,
+    so the art column stays aligned whatever the length of the value is.
+    """
+    value = str(value)
+    dots = max(1, width - len(label) - len(value) - 2)
+    return f"{label} {'.' * dots} {value}"
+
+
+def header(title, width=LEFT_WIDTH):
+    """
+    ' title -----' padded with dashes to exactly `width` characters.
+    """
+    return f" {title} " + "-" * max(1, width - len(title) - 2)
+
+
+def two_columns(left, right, left_width=56, width=LEFT_WIDTH):
+    """
+    Two dotted entries separated by ' | ', each given as a (label, value) tuple.
+    """
+    left_text = dotted(left[0], left[1], left_width)
+    right_text = dotted(right[0], right[1], width - left_width - 3)
+    return f"{left_text} | {right_text}"
+
+
 def generate_markdown(
     filename,
     age_data,
@@ -505,32 +620,46 @@ def generate_markdown(
     """
     Generates a terminal-formatted YAML code block and writes it to a Markdown file.
     """
-    content = f"""
-    
-```yaml
- {USER_NAME} -------------------------------------------------------------------  #::::::::::----===@*````````````
-. OS: .............................................. Linux[Debian, Nix, Arch]  #:--+#%@@@%%%#+===%-````````````
-. Uptime: ...................................... {age_data}  #=+*##*+====+*#%%%#-````````````
-. Editor: ............................................. Neovim, Helix, VScode  ##%#+*+#%%+#*++#%%#+:```````````
-                                                                               #-%*====++++++==%***-```````````
-. Languages.Programming: ..................................... Golang, Python  #-+#=-----------@*+*=```````````
-. Database.Tools: ................................ SQLite3, Supabase, MongoDB  #-=**----------#=#+-````````````
-. DevOps.Tools: .................... Docker, Nginx, GitHub Actions, Terraform  #---=*+=-:--=+*==#=`````````````
-. Cloud.Tools: ................................... AWS[EC2, S3, RDS, IAM ...]  #++++==-------====:`````````````
-                                                                               #%%*=---:::---==*+``````````````
-. Hobbies.Software: .... Try And Make Opensource Tools[CLI], Make Novel Games  #%%%%%%*=----===````````````````
-                                                                               #++*###%%=--===+````````````````
- Contact --------------------------------------------------------------------  #-------=-===+=`````````````````
-. Email.Work: .................................... saumyadip.social@gmail.com  #*+-----==+++-``````````````````
-. Linkedin.Work: .......................................... saumyadipjana2003  #-----==++*#:```````````````````
-. Portfolio.Work: .............................................. saumyadip.in  ##*+++*%***%#-``````````````````
-                                                                               #@%@@@%*++*%##=`````````````````
- GitHub Stats ---------------------------------------------------------------  #@@@#*+++*@%%##%%##=````````````
-. Repos: ....................... {repo_data} {{Contributed: {contrib_data}}} | Stars: ........... {star_data}  #***+++++########%%%%%=--:``````
-. Commits: ...................................... {commit_data} | Followers: ........ {follower_data}  #+++++++####**####%%%%#######+==
-. Lines of Code on GitHub: ...................... {loc_data[2]} ({loc_data[0]}++, {loc_data[1]}--)  #=====+*##*****####%%%%#########
-```
-"""
+    art = generate_random_art(ART_WIDTH, ART_HEIGHT)
+
+    rows = [
+        header(USER_NAME),
+        dotted(". OS:", "Linux[Debian, Nix, Arch]"),
+        dotted(". Uptime:", age_data),
+        dotted(". Editor:", "Neovim, Helix, VScode"),
+        "",
+        dotted(". Languages.Programming:", "Golang, Python"),
+        dotted(". Database.Tools:", "SQLite3, Supabase, MongoDB"),
+        dotted(". DevOps.Tools:", "Docker, Nginx, GitHub Actions, Terraform"),
+        dotted(". Cloud.Tools:", "AWS[EC2, S3, RDS, IAM ...]"),
+        "",
+        dotted(
+            ". Hobbies.Software:", "Try And Make Opensource Tools[CLI], Make Novel Games"
+        ),
+        "",
+        header("Contact"),
+        dotted(". Email.Work:", "saumyadip.social@gmail.com"),
+        dotted(". Linkedin.Work:", "saumyadipjana2003"),
+        dotted(". Portfolio.Work:", "saumyadip.in"),
+        "",
+        header("GitHub Stats"),
+        two_columns(
+            (". Repos:", f"{repo_data} {{Contributed: {contrib_data}}}"),
+            ("Stars:", star_data),
+        ),
+        two_columns((". Commits:", commit_data), ("Followers:", follower_data)),
+        dotted(
+            ". Lines of Code on GitHub:",
+            f"{loc_data[2]} ({loc_data[0]}++, {loc_data[1]}--)",
+        ),
+    ]
+    assert len(rows) == len(art), "art height must match the number of text rows"
+
+    body = "\n".join(
+        f"{row.ljust(LEFT_WIDTH)}  {art_line}".rstrip()
+        for row, art_line in zip(rows, art)
+    )
+    content = f"\n\n```yaml\n{body}\n```\n"
 
     with open(filename, "w", encoding="utf-8") as f:
         f.write(content)
@@ -542,12 +671,12 @@ def commit_counter(comment_size):
     Counts up my total commits, using the cache file created by cache_builder.
     """
     total_commits = 0
-    filename = "cache/" + hashlib.sha256(USER_NAME.encode("utf-8")).hexdigest() + ".txt"
-    with open(filename, "r") as f:
+    with open(cache_path(), "r") as f:
         data = f.readlines()
     data = data[comment_size:]
     for line in data:
-        total_commits += int(line.split()[2])
+        if line.strip():
+            total_commits += int(line.split()[2])
     return total_commits
 
 
@@ -587,6 +716,15 @@ def follower_getter(username):
     return int(request.json()["data"]["user"]["followers"]["totalCount"])
 
 
+def cache_path():
+    """
+    Path of this user's LOC cache file
+    """
+    return os.path.join(
+        CACHE_DIR, hashlib.sha256(USER_NAME.encode("utf-8")).hexdigest() + ".txt"
+    )
+
+
 def query_count(funct_id):
     """
     Counts how many times the GitHub GraphQL API is called
@@ -609,9 +747,10 @@ def formatter(query_type, difference, funct_return=False, whitespace=0):
     Prints a formatted time differential
     """
     print("{:<23}".format("   " + query_type + ":"), sep="", end="")
-    print("{:>12}".format("%.4f" % difference + " s ")) if difference > 1 else print(
-        "{:>12}".format("%.4f" % (difference * 1000) + " ms")
-    )
+    if difference > 1:
+        print("{:>12}".format("%.4f" % difference + " s "))
+    else:
+        print("{:>12}".format("%.4f" % (difference * 1000) + " ms"))
     if whitespace:
         return f"{'{:,}'.format(funct_return): <{whitespace}}"
     return funct_return
@@ -630,9 +769,7 @@ if __name__ == "__main__":
     total_loc, loc_time = perf_counter(
         loc_query, ["OWNER", "COLLABORATOR", "ORGANIZATION_MEMBER"], 7
     )
-    formatter("LOC (cached)", loc_time) if total_loc[-1] else formatter(
-        "LOC (no cache)", loc_time
-    )
+    formatter("LOC (cached)" if total_loc[-1] else "LOC (no cache)", loc_time)
 
     commit_data, commit_time = perf_counter(commit_counter, 7)
     star_data, star_time = perf_counter(graph_repos_stars, "stars", ["OWNER"])
@@ -641,13 +778,6 @@ if __name__ == "__main__":
         graph_repos_stars, "repos", ["OWNER", "COLLABORATOR", "ORGANIZATION_MEMBER"]
     )
     follower_data, follower_time = perf_counter(follower_getter, USER_NAME)
-
-    if OWNER_ID == {"id": "MDQ6VXNlcjU3MzMxMTM0"}:
-        archived_data = add_archive()
-        for index in range(len(total_loc) - 1):
-            total_loc[index] += archived_data[index]
-        contrib_data += archived_data[-1]
-        commit_data += int(archived_data[-2])
 
     for index in range(len(total_loc) - 1):
         total_loc[index] = "{:,}".format(total_loc[index])
