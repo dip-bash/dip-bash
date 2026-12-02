@@ -5,8 +5,7 @@ on:
     branches:
       - main
   schedule:
-    # Runs every day at 12:00 AM Midnight IST (18:30 UTC)
-    - cron: "30 18 * * *"
+    - cron: "0 * * * *"
 
 jobs:
   build:
