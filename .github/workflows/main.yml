@@ -4,18 +4,15 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - 'README.md'
-      - 'cache/**'
   schedule:
-    - cron: "0 */6 * * *" # Runs every 6 hours (change back to "0 * * * *" if you want hourly)
-  workflow_dispatch: # Allows you to manually run the workflow from the GitHub UI
+    # Runs every day at 12:00 AM Midnight IST (18:30 UTC)
+    - cron: "0 */6 * * *"
 
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # Required to allow the workflow to push updates to your repo
 
     steps:
       - name: Checkout repository
@@ -28,27 +25,19 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: pip install --upgrade pip && pip install requests python-dateutil
+      - name: Install dependencies directly
+        run: pip install requests python-dateutil
 
       - name: Update README file
         env:
           ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
-          USER_NAME: ${{ secrets.USER_NAME || github.repository_owner }}
+          USER_NAME: ${{ secrets.USER_NAME }}
         run: python today.py
 
       - name: Commit and Push
-        run: |
+        run: |-
+          git add README.md cache/
           git config --global user.email "github-actions-bot@dip-bash.github.io"
           git config --global user.name "github-actions-bot"
-          
-          git add README.md
-          [ -d "cache" ] && git add cache/
-          
-          if ! git diff --cached --quiet; then
-            git commit -m "Updated GitHub stats [skip ci]"
-            git pull --rebase origin main
-            git push
-          else
-            echo "No changes to commit"
-          fi
+          git commit -m "Updated GitHub stats" || echo "No changes to commit"
+          git push
