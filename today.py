@@ -498,6 +498,8 @@ SHADES = " .:-=+*#%@"  # darkest -> brightest gradient used for the ASCII art
 ART_WIDTH = 32
 ART_HEIGHT = 21
 LEFT_WIDTH = 77  # width of the text column; the art starts 2 spaces after it
+PANEL_ART_WIDTH = 28
+PANEL_GAP = 3
 
 
 def _to_shades(grid):
@@ -607,6 +609,24 @@ def two_columns(left, right, left_width=56, width=LEFT_WIDTH):
     return f"{left_text} | {right_text}"
 
 
+def framed_panel(lines, width, height):
+    """
+    Renders fixed-width content inside a Unicode box.
+    """
+    if len(lines) > height:
+        raise ValueError("panel content is taller than the configured panel")
+    if any(len(line) > width - 2 for line in lines):
+        raise ValueError("panel content is wider than the configured panel")
+
+    content = [" " + line.ljust(width - 2) + " " for line in lines]
+    content.extend([" " * width] * (height - len(content)))
+    return [
+        "┌" + "─" * width + "┐",
+        *("│" + line + "│" for line in content),
+        "└" + "─" * width + "┘",
+    ]
+
+
 def generate_markdown(
     filename,
     age_data,
@@ -659,7 +679,30 @@ def generate_markdown(
         f"{row.ljust(LEFT_WIDTH)}  {art_line}".rstrip()
         for row, art_line in zip(rows, art)
     )
-    content = f"\n\n```yaml\n{body}\n```\n"
+
+    about = [
+        "I build open-source CLI tools and novel games.",
+        "Languages: Go, Python",
+        "Databases: SQLite3, Supabase, MongoDB",
+        "DevOps: Docker, Nginx, GitHub Actions, Terraform",
+        "Cloud: AWS",
+    ]
+    about_panel = framed_panel(about, LEFT_WIDTH - 2, ART_HEIGHT)
+    art_panel = framed_panel(
+        generate_random_art(PANEL_ART_WIDTH - 2, ART_HEIGHT),
+        PANEL_ART_WIDTH,
+        ART_HEIGHT,
+    )
+    panels = "\n".join(
+        f"{left}{' ' * PANEL_GAP}{right}"
+        for left, right in zip(about_panel, art_panel)
+    )
+    captions = (
+        "About Me".center(LEFT_WIDTH)
+        + " " * PANEL_GAP
+        + "ASCII Art (per 6h)".center(PANEL_ART_WIDTH + 2)
+    ).rstrip()
+    content = f"\n\n```yaml\n{body}\n```\n\n```text\n{panels}\n{captions}\n```\n"
 
     with open(filename, "w", encoding="utf-8") as f:
         f.write(content)
