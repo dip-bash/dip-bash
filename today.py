@@ -10,6 +10,26 @@ import random
 REQUEST_TIMEOUT = 30  # seconds; without a timeout a stalled request hangs forever
 CACHE_DIR = "cache"
 
+# ---------------------------------------------------------------------------
+# README TEXT SECTIONS - edit only these two blocks to change README.md text.
+#
+# TOP_SECTION    -> written ABOVE the about + ASCII art block
+# BOTTOM_SECTION -> written BELOW the about + ASCII art block
+#
+# Put plain Markdown / HTML between the triple quotes. It is copied into
+# README.md exactly as typed (raw string, so backslashes are safe).
+# Leave a section empty to skip it. Do not type three single quotes inside.
+# ---------------------------------------------------------------------------
+TOP_SECTION = r'''
+Computer Science and Engineering graduate with hands-on experience in Linux environments, SSH-
+based remote access, network troubleshooting, virtualization and infrastructure automation. Develops
+open-source systems tools using Go, Python and Bash. Familiar with AWS, Docker and CI/CD.
+'''
+
+BOTTOM_SECTION = r'''
+
+'''
+
 
 def require_env(name):
     """
@@ -659,7 +679,10 @@ def generate_markdown(
         f"{row.ljust(LEFT_WIDTH)}  {art_line}".rstrip()
         for row, art_line in zip(rows, art)
     )
-    content = f"\n\n```yaml\n{body}\n```\n"
+    top = TOP_SECTION.strip("\n")
+    bottom = BOTTOM_SECTION.strip("\n")
+    parts = [top, f"```yaml\n{body}\n```", bottom]
+    content = "\n\n" + "\n\n".join(part for part in parts if part.strip()) + "\n"
 
     with open(filename, "w", encoding="utf-8") as f:
         f.write(content)
