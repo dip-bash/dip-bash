@@ -21,6 +21,8 @@ CACHE_DIR = "cache"
 # Leave a section empty to skip it. Do not type three single quotes inside.
 # ---------------------------------------------------------------------------
 TOP_SECTION = r'''
+<img width="100%" alt="header" src="https://github.com/user-attachments/assets/76df079e-05cb-4659-acb5-ca3a9f3b700c" />
+
 ```txt
 Computer Science and Engineering graduate with hands-on experience in Linux environments, SSH-
 based remote access, network troubleshooting, virtualization and infrastructure automation. Develops
@@ -103,6 +105,7 @@ Experimenting with a lightweight platform for provisioning Linux microVMs and re
 
 Open to entry-level opportunities in **Network Engineering, Linux Administration, Cloud Operations and DevOps**.
 
+<img src="https://ryme.md/api/render/sleek-github-stats?u=dip-bash&bg=0d0d10&fg=f7f7fb&accent=dc2626&muted=a5a5b3" width="100%" alt="Sleek GitHub">
 '''
 
 
