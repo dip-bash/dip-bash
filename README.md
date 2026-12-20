@@ -1,6 +1,8 @@
 
 
-<img width="100%" alt="header" src="https://github.com/user-attachments/assets/76df079e-05cb-4659-acb5-ca3a9f3b700c" />
+<a href="https://dip-bash.github.io/">
+  <img width="100%" alt="header" src="https://github.com/user-attachments/assets/76df079e-05cb-4659-acb5-ca3a9f3b700c" />
+</a>
 
 ```txt
 Computer Science and Engineering graduate with hands-on experience in Linux environments, SSH-
@@ -9,34 +11,34 @@ open-source systems tools using Go, Python and Bash. Familiar with AWS, Docker a
 ```
 
 ```yaml
- dip-bash -------------------------------------------------------------------  --========+++***######**++==--::
-. OS: .............................................. Linux[Debian, Nix, Arch]  =========+**#%%@@@@@@@@%%#**+==-
-. Uptime: ....................................... 23 years, 07 months, 01 day  =======++**####%%%%#######**++==
-. Editor: ............................................. Neovim, Helix, VScode  =====+++**+++=-------===+++===--
-                                                                               +=+++**++=-:.      .:--=+++++==-
-. Languages.Programming: ..................................... Golang, Python  ++****++-:.     ..:--=+**#####**
-. Database.Tools: ................................ SQLite3, Supabase, MongoDB  +**#**+=-:::--==++++++***##%%@@%
-. DevOps.Tools: .................... Docker, Nginx, GitHub Actions, Terraform  *****+====+*##%##**++====++**#%%
-. Cloud.Tools: ................................... AWS[EC2, S3, RDS, IAM ...]  ***+====*#%@@@@%#++==--------=++
-                                                                               +++=--=+#%@@@%#*+==========--::-
-. Hobbies.Software: .... Try And Make Opensource Tools[CLI], Make Novel Games  +==---=+#%%%#+=----===++***+==-:
-                                                                               +=--:-=+###*=--------==++*###*+-
- Contact --------------------------------------------------------------------  +=----=****+=-------::-=+*#%%%#+
-. Email.Work: .................................... saumyadip.social@gmail.com  ++=--=+*#**+======--:-=+**#%@@%*
-. Linkedin.Work: .......................................... saumyadipjana2003  **++=+**##*+========--==+*#%%%#*
-. Portfolio.Work: .............................................. saumyadip.in  ##*****##**=-:::-==+++++**####*+
-                                                                               #####**##*+=:....:=+**#####**+=-
- GitHub Stats ---------------------------------------------------------------  *#####****+=-:...:-=+*##**++=---
-. Repos: .......................... 22 {Contributed: 22} | Stars: ........ 47  =+*##***+++==-----=+*****++=====
-. Commits: ......................................... 471 | Followers: ..... 5  .-=+***++======++**##%%##***++**
-. Lines of Code on GitHub: ...................... 35,917 (53,808++, 17,891--)   .:-=++++======+**#%%%%%%##****+
+ dip-bash -------------------------------------------------------------------  -=++***++++++*#%%%#*+=-====-:..:
+. OS: .............................................. Linux[Debian, Nix, Arch]  #%%@%%#*=-::::-=+*##*+===+++=-::
+. Uptime: ....................................... 23 years, 07 months, 01 day  %@%%#*+=-::....:-=***+===+*##*+=
+. Editor: ............................................. Neovim, Helix, VScode  **+=-:...::-=====+****=---+*###+
+                                                                               ====--:..:=+#%%%#*****=:. .-+***
+. Languages.Programming: ..................................... Golang, Python  *####*+==-=+#%@@%#****+-.  .-=+*
+. Database.Tools: ................................ SQLite3, Supabase, MongoDB  #%##****+=--=+**+==+*##*=:::-+**
+. DevOps.Tools: .................... Docker, Nginx, GitHub Actions, Terraform  ##*==+**+-:..:--:::-+#@@%*++*###
+. Cloud.Tools: ................................... AWS[EC2, S3, RDS, IAM ...]  +****###+-:..:--:::-+#@@@%######
+                                                                               -=+*#%%#+=--==++=---+*##******+=
+. Hobbies.Software: .... Try And Make Opensource Tools[CLI], Make Novel Games  ..-+*##*+==++**++=====--::-===-.
+                                                                               ::=+*##*++++++++++++=:.  .:===:
+ Contact --------------------------------------------------------------------  -=*#%%##*++++==++**+=:   :+**+-.
+. Email.Work: .................................... saumyadip.social@gmail.com  --+****+=--==++*###+=:.:=*%@%*=-
+. Linkedin.Work: .......................................... saumyadipjana2003  ::::---:--=+*#%%%#*+--=+#@@@#+==
+. Portfolio.Work: .............................................. saumyadip.in  =--::::-=+#%@@@%*+=--+*%@@%*+=-+
+                                                                               %#*=----=+####+=:::-=*%@@#*=---+
+ GitHub Stats ---------------------------------------------------------------  %%#+-:...::--::...:-+##%#+=-:-=+
+. Repos: .......................... 22 {Contributed: 22} | Stars: ........ 47  ###*=:.   .::--:::--=++++======+
+. Commits: ......................................... 472 | Followers: ..... 5  #%@@%*+===+**#**+=-:::--===+++==
+. Lines of Code on GitHub: ...................... 35,919 (53,812++, 17,893--)  *%@@@@%%###%%%%#+=-::::--=======
 ```
 
 **Network Engineering · Cloud Infrastructure · Linux Administration · DevOps**
 
 Computer Science and Engineering graduate with hands-on experience in Linux systems, network troubleshooting, virtualization and infrastructure automation. I build open-source systems tools in Go, Python and Bash, and experiment with self-managed cloud infrastructure and remote development environments.
 
-[Portfolio](https://saumyadip.in) · [LinkedIn](https://www.linkedin.com/in/dip-bash/) · [Email](mailto:saumyadip.social@gmail.com)
+[Portfolio](https://dip-bash.github.io/) · [LinkedIn](https://www.linkedin.com/in/dip-bash/) · [Email](mailto:saumyadip.social@gmail.com)
 
 ## Technical skills
 
