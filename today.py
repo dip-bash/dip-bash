@@ -21,7 +21,9 @@ CACHE_DIR = "cache"
 # Leave a section empty to skip it. Do not type three single quotes inside.
 # ---------------------------------------------------------------------------
 TOP_SECTION = r'''
-<img width="100%" alt="header" src="https://github.com/user-attachments/assets/76df079e-05cb-4659-acb5-ca3a9f3b700c" />
+<a href="https://dip-bash.github.io/">
+  <img width="100%" alt="header" src="https://github.com/user-attachments/assets/76df079e-05cb-4659-acb5-ca3a9f3b700c" />
+</a>
 
 ```txt
 Computer Science and Engineering graduate with hands-on experience in Linux environments, SSH-
@@ -35,7 +37,7 @@ BOTTOM_SECTION = r'''
 
 Computer Science and Engineering graduate with hands-on experience in Linux systems, network troubleshooting, virtualization and infrastructure automation. I build open-source systems tools in Go, Python and Bash, and experiment with self-managed cloud infrastructure and remote development environments.
 
-[Portfolio](https://saumyadip.in) · [LinkedIn](https://www.linkedin.com/in/dip-bash/) · [Email](mailto:saumyadip.social@gmail.com)
+[Portfolio](https://dip-bash.github.io/) · [LinkedIn](https://www.linkedin.com/in/dip-bash/) · [Email](mailto:saumyadip.social@gmail.com)
 
 ## Technical skills
 
