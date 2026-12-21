@@ -24,12 +24,6 @@ TOP_SECTION = r'''
 <a href="https://dip-bash.github.io/">
   <img width="100%" alt="header" src="https://github.com/user-attachments/assets/76df079e-05cb-4659-acb5-ca3a9f3b700c" />
 </a>
-
-```txt
-Computer Science and Engineering graduate with hands-on experience in Linux environments, SSH-
-based remote access, network troubleshooting, virtualization and infrastructure automation. Develops
-open-source systems tools using Go, Python and Bash. Familiar with AWS, Docker and CI/CD.
-```
 '''
 
 BOTTOM_SECTION = r'''
